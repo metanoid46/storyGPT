@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Downloaded stories and their numbers (made by prepare_data.py and train.py)
+data/
