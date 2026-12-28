@@ -1,23 +1,41 @@
-# Mini GPT from scratch
+# StoryGPT
 
 A small GPT-style language model that writes children's stories, built step by
 step from an empty file: tokenizer, embeddings, attention, transformer blocks,
-training and text generation. Everything except PyTorch's basic building
-blocks is written by hand, so every part can be read and explained.
+training and text generation. Everything except PyTorch's basic building blocks
+is written by hand, so every part can be read and explained.
 
 ```
-How does it start? lily found a magic door
+How does it start? the dragon was scared of the dark
+How many words? 100
 
-Lily found a magic door and a magic wand. Lily's mom came outside and saw the
-cricket. She had some magic wand and some paper. She said, "I have a tea party!"
-Lily and mom heard a loud noise. They ran to the door and saw a man with the
-magic wand and some snacks. ...
+The dragon was scared of the dark. He tried to stop, but it was too scared. He
+started to cry. His mom heard him cry and ran to him. She hugged him and said,
+"Don't worry, Lily. I'm here to be brave. But you have to be brave".
 
-From that day on, they became good friends and would often follow them together.
+The dragon hurried over and over and over again. He was very sad. He wished he
+had not listened to his mom and he wished he had been a good friend. From that
+day on, Timmy learned to always be brave and stay safe.
+
+(92 words: 8 under the 100 you asked for, so it ends on a full sentence)
 ```
 
 It writes fluent, simple English and finishes its stories, but it doesn't keep
-track of the plot (see [Limitations](#limitations)).
+track of the plot: above, the dragon is called Lily and then Timmy (see
+[Limitations](#limitations)).
+
+## Features
+
+- **A GPT built from scratch:** a 4.9M-weight transformer and its BPE tokenizer,
+  trained on 20,000 short stories in about 23 minutes on a laptop GPU.
+- **Web page and terminal:** `app.py` (Gradio) or `generate.py`.
+- **Choose the length:** 30 to 300 words. The story ends at the full stop
+  closest to your number and tells you how close it came.
+- **Creativity slider:** change the temperature and watch the stories go from
+  safe and repetitive to surprising to nonsense.
+- **Runs on a CPU:** about 3 seconds for a 150-word story, no GPU needed.
+- **Tested:** 13 tests, including one that checks the model can't see future
+  tokens.
 
 ## How it works
 
@@ -30,7 +48,7 @@ text --> tokenizer --> token ids --> embeddings --> 6 transformer blocks --> nex
 | Tokenizer | `minigpt/bpe.py`, `minigpt/tokenizer.py` | Byte-pair encoding written from scratch: counts neighbouring pairs, merges the most common, repeats. Trained on the stories, it learns 1,000 pieces such as `the `, `little girl named ` and `once upon a time, there was a `. |
 | Model | `minigpt/model.py` | Token and position embeddings, 6 blocks of causal self-attention plus a feed-forward layer (with residual connections, layer norm and dropout), then a layer that scores every possible next token. |
 | Training | `train.py` | Random batches of 128-token windows, cross-entropy loss, AdamW, a learning rate that slowly decreases, and gradient clipping. It keeps the version that does best on stories it has never seen. |
-| Writing | `minigpt/writing.py`, `generate.py` | Picks the next token from the model's 20 best guesses (temperature 0.7) and ends the story at the full stop closest to the length you ask for (30 to 300 words). It then splits the story into paragraphs, about one per 50 words, and puts the capital letters back. |
+| Writing | `minigpt/writing.py`, `generate.py`, `app.py` | Picks the next token from the model's 20 best guesses (temperature 0.7 unless you change it) and ends the story at the full stop closest to the length you ask for (30 to 300 words). It then splits the story into paragraphs, about one per 50 words, and puts the capital letters back. |
 
 ## Project layout
 
@@ -110,14 +128,15 @@ python app.py         # a web page: open the address it prints, usually http://1
 python generate.py    # or the same thing in the terminal
 ```
 
-The web page has a length slider and a **creativity (temperature)** slider. Low
-values give safe, repetitive stories; high values give surprising ones that
-turn into nonsense, so you can see what temperature does to a language model.
+The web page has a length slider and a **creativity (temperature)** slider
+(under *More settings*). Low temperatures give safe, repetitive stories; high
+ones give surprising stories that turn into nonsense, so you can see what
+temperature does to a language model. The terminal version asks for the length
+after the start of the story (Enter for 150 words).
 
-It also asks how many words you'd like (30 to 300, or Enter for 150). The model
-can't count, so the code around it does: it doesn't let the story end until it's
-within about 5% of that length, then stops at the closest full stop, a few words
-over or under, and tells you which.
+The model can't count, so the code around it controls the length: it doesn't
+let the story end until it's within about 5% of the number you chose, then
+stops at the closest full stop, a few words over or under, and tells you which.
 
 The trained model is included in `models/story_gpt.pt`, so it starts writing
 straight away. Write the start of a story, not a request: `max and sam went to
@@ -148,12 +167,15 @@ Each one runs on its own; see [learning/README.md](learning/README.md).
 ## Limitations
 
 - **No plot memory.** It knows what stories sound like, not what makes sense:
-  in one story Lily "picked up" a magic door.
+  characters change names, and in one story "Max and Max became best friends".
+- **Short memory.** It sees only the last 128 tokens (about 90 words), which is
+  why stories are capped at 300 words: past that it starts repeating itself.
 - **Small vocabulary.** Only small letters and basic punctuation; it has never
   seen digits or capitals.
-- **Paragraphs are added afterwards.** Each training story was one line, so the
-  model doesn't know about paragraphs. They are added for readability. The
-  minimum length, though, really does change what it writes.
+- **Paragraphs and length are handled outside the model.** Each training story
+  was one line, so the model doesn't know about paragraphs; they are added for
+  readability. The length is enforced by stopping the model from ending the
+  story too early, not by the model itself.
 - **It continues text; it doesn't follow instructions.** That needs a further
   training stage on example requests and replies, which this project doesn't do.
 
