@@ -38,7 +38,8 @@ text --> tokenizer --> token ids --> embeddings --> 6 transformer blocks --> nex
 StoryGPT/
 ├── prepare_data.py     1. download the stories and split them into train / test
 ├── train.py            2. train the model
-├── generate.py         3. write stories
+├── generate.py         3. write stories in the terminal
+├── app.py              or on a web page (Gradio)
 ├── minigpt/            the code the three scripts share
 │   ├── settings.py     model size and folders
 │   ├── bpe.py          byte-pair encoding
@@ -74,6 +75,7 @@ the model starts from random numbers and learns everything from the stories.
 |---|---|
 | [PyTorch](https://pytorch.org) | Tensors and GPU maths; building blocks (`nn.Linear`, `nn.Embedding`, `nn.LayerNorm`, `nn.ReLU`, `nn.Dropout`); `softmax` and `cross_entropy`; automatic gradients (`loss.backward()`); the AdamW optimiser, gradient clipping and the scheduler that applies the learning-rate rule; saving and loading the model; random sampling (`torch.multinomial`). |
 | [NumPy](https://numpy.org) | Arrays and maths in the early `learning/` steps. |
+| [Gradio](https://gradio.app) | The web page in `app.py`. |
 | [pytest](https://pytest.org) | Running the tests. |
 | Python standard library | Files and folders (`pathlib`, `json`), downloading (`urllib`), text tidying (`re`, `textwrap`), counting words (`collections.Counter`), shuffling (`random`), encoding the stories in parallel (`concurrent.futures`). |
 
@@ -104,8 +106,13 @@ Requires Python 3.11+ and PyTorch (a GPU is optional for writing stories).
 
 ```bash
 pip install -r requirements.txt
-python generate.py
+python app.py         # a web page: open the address it prints, usually http://127.0.0.1:7860
+python generate.py    # or the same thing in the terminal
 ```
+
+The web page has a length slider and a **creativity (temperature)** slider. Low
+values give safe, repetitive stories; high values give surprising ones that
+turn into nonsense, so you can see what temperature does to a language model.
 
 It also asks how many words you'd like (30 to 300, or Enter for 150). The model
 can't count, so the code around it does: it doesn't let the story end until it's
