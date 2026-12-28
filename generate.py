@@ -34,15 +34,21 @@ def how_long(story, words):
     return f"({got} words: {abs(got - words)} {side} the {words} you asked for, so it ends on a full sentence)"
 
 
+def clean_start(text):
+    """Small letters and characters the tokenizer knows, single spaces."""
+    text = text.lower().strip()
+    return " ".join("".join(c for c in text if c in token_to_id).split())
+
+
 def main():
     model = load_model()
     names = load_names()
     print("\nSTORY GENERATOR  (press Enter on an empty line to stop)")
     while True:
-        start = input("\nHow does it start? ").lower().strip()
+        start = input("\nHow does it start? ").strip()
         if start == "":
             break
-        start = " ".join("".join(c for c in start if c in token_to_id).split())
+        start = clean_start(start)
         if start:
             words = ask_words()
             story = tell_story(model, start, words)

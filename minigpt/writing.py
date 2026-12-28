@@ -73,7 +73,7 @@ def count_words(story):
     return len(story.split())
 
 
-def pick_next(model, out, can_end):
+def pick_next(model, out, can_end, temperature=temperature):
     """Ask the model for its scores and pick one of its best guesses."""
     window = torch.tensor([out[-context:]], device=device)
     scores = model(window)[0, -1] / temperature
@@ -106,7 +106,7 @@ def closest_end(story, words):
 
 
 @torch.no_grad()
-def tell_story(model, start, words=default_words):
+def tell_story(model, start, words=default_words, temperature=temperature):
     """Write about `words` words, ending on the full stop closest to that number."""
     out = encode(start)
     while True:
@@ -118,7 +118,7 @@ def tell_story(model, start, words=default_words):
             ends = sentence_ends(story, strict=False)
             if ends and count_words(story[: ends[-1]]) >= words:
                 return closest_end(story, words)
-        out.append(pick_next(model, out, can_end=written >= words - leeway(words)))
+        out.append(pick_next(model, out, written >= words - leeway(words), temperature))
         if "\n" in decode(out[-1:]):  # the model finished the story itself
             return closest_end(decode(out).split("\n")[0] + " ", words).strip()
 
